@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Sparks</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-title" content="Daily Sparks">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADxElEQVR4nO3dMVLdMBSFYZEqy0qRZadgRZRMhiqFGOHY7xg927Kke/5vBS5+3wMPBl4+3t8S8MiP3g+AcREHJOKARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4IBEHJOKARByQiAMScUAiDkjEAYk4/vP39XfvRxgIcUAiji/5bHA8CuKARByflgeD45ERByTigEQcKT3aEZYlEQd2EAck4pALwrIQByT3OPbPg/nxcI8DO4gDknUcNavhvCzWcWCfbxz1J8H2ePjGgW8RByTTOJ5dCs9lMY0DNYgDkmMcxzbCcFkc40AluzjOHAC342EXB+oRBySvOM7vgtWyeMWBpxAHJKM4rloEn2UxigPPconj2tfd5Hi4xIEDiAOSRRwtVsBhWSziwDHx42j3ioc/HvHjwGHEASl4HK0vf+xlCR4HziAOSJHjuOfmB16WyHHgpLBx3PlCRz0eYePAeS8f72+9n+FK3V/in7/+9H2AC8WJo3sWSzESmT6OoZrYmrqSieMYPIulSROZL46Jmtiaq5Jp4pi6ia0pKpkgjmBZLA2eyLhxBG5ia8xKRozDKoul0RIZKA7bJrYGqaR/HDSxo28lPeMgi0q9EukQB00cdnMl98VBExe6p5I74iCLRlon0jAOmrhNo0qaxEEWXVyeyJVx0MQgrqqEyxHH0JdjhURuM9PXHCtU0sjE362skMiF4nzOsUIlh4X9hHSLSioZ/WxlhUR2+P5UdoVKCn6fQ7KtZJAmihHjyKwSGS2LbNw4isCVjNlEMUEcWbBEBs8imyaOYupKpmiimC+OYqJK5mqimDiObPBEJs0imz6OYqhKpm6iiBNH1j2RGFlk0eIobq4kUhMFfzAOUtg47nyVQ56NFDgOnBc5jnte6KhnI8WOAycRB6TgcbS++YE3JYWPA2cQB6T4cbS7/LE3JTnEgcMs4mjxioc/G8kkDhxDHJBc4rh2BRw2JfnEgQOM4rjqdTc5G8kqDjyLOCB5xXF+EXw2JbnFgacQByS7OM7sgtWmJMM4UM8xjmMHwO1sJM84UIk4IJnG8exGGG5Kso0DNYgDkm8c9UvhuSnJOQ58yzqOmpNgezaSeRzYRxyQ3OPYXw3nTUnEgR3EIc+D+dlIxIEdxAGJOFJ6tCBsSiIO7CAOSMTxabkjbEpGHJCI40s+GJyNgjgghf1/KziPywGJOCARByTigEQckIgDEnFAIg5IxAGJOCARByTigEQckIgDEnFAIg5IxAGJOCARByTigEQckIgDEnFA+gdxWEhCF4B7PAAAAABJRU5ErkJggg==">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<style>
+:root{--paper:#faf6ee;--card:#fff;--ink:#22201d;--soft:#8d877d;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#1c1b19;--card:#2a2825;--ink:#f3eee4;--soft:#a59e92;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#1c1b19;--card:#2a2825;--ink:#f3eee4;--soft:#a59e92;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:300 21px/1.3 Gaegu,"Comic Sans MS",cursive}
+main{max-width:480px;margin:auto;padding:16px;text-align:center}
+h1{font-size:44px;font-weight:400;margin:4px}h2{margin:0;font-size:26px;font-weight:400}
+button,.add,textarea{font:inherit;color:inherit;background:var(--card);border:0;border-radius:24px;box-shadow:0 3px 12px #0001}
+button,.add{cursor:pointer;padding:6px 16px}
+:focus-visible,.add:focus-within{outline:2px dashed var(--ink)}
+.cal{background:var(--card);border-radius:30px;padding:14px;box-shadow:0 6px 24px #0001}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.bar button{box-shadow:none}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.grid b{font-weight:400;color:var(--soft)}
+.day{aspect-ratio:1;padding:0;box-shadow:none;background:none;border-radius:12px;color:var(--soft)}
+.day img{width:100%;height:100%;object-fit:contain;border-radius:10px;display:block}
+.today{text-decoration:underline wavy;color:var(--ink);font-weight:700}
+.sel{outline:2px solid var(--ink)}
+section{margin-top:20px}#date{display:inline-block;background:var(--card);border-radius:30px;padding:6px 24px;box-shadow:0 3px 12px #0001}
+.photos{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin:20px 0}
+figure{margin:0;width:calc(50% - 10px)}
+.card{position:relative;display:block;width:100%;aspect-ratio:4/5;padding:0;background:none;box-shadow:none;border-radius:3px}
+.card img{position:absolute;inset:0;width:100%;height:100%;border-radius:3px;box-shadow:0 5px 14px #0002}
+.card .back{object-fit:cover;transform:rotate(4deg)}
+.card .front{object-fit:contain;background:#faf6ee;transform:rotate(-1deg)}
+.card.flip .front{display:none}.card.flip .back{transform:none}
+figure button:last-child{font-size:17px;margin-top:10px;color:var(--soft)}
+.add{display:inline-block}.add input{position:absolute;opacity:0;width:1px}
+textarea{width:100%;min-height:80px;padding:12px 18px;margin-top:14px}
+#name,#login input{font:inherit;text-align:center;color:inherit;background:var(--card);border:0;border-radius:24px;padding:4px}
+.note{width:100%;margin:0}
+body{font-size:25px}button,.add,textarea,#name,#login input{min-height:52px}.big{width:100%;font-size:30px;font-weight:700}#big{background:var(--ink);color:var(--paper)}#big:disabled{opacity:.4}
+#msg{color:var(--soft);font-size:18px}
+#login input{width:100%;margin:6px 0;padding:8px 16px}
+</style>
+</head>
+<body>
+<main>
+<h1>daily sparks</h1>
+<p><button id="lang"></button></p>
+<div id="login" hidden><input id="email" type="email" placeholder="Email" autocomplete="username"><input id="pass" type="password" placeholder="Password" autocomplete="current-password"><button id="in" class="big"></button></div>
+<div id="app" hidden>
+<p><button id="big" class="big"></button></p>
+<p><button id="today" class="big"></button></p>
+
+<div class="cal">
+<div class="bar"><button id="prev" aria-label="Previous month">&lt;</button><h2 id="month"></h2><button id="next" aria-label="Next month">&gt;</button></div>
+<div class="grid" id="grid"></div></div>
+<section>
+<h2 id="date"></h2>
+<div class="photos" id="photos"></div>
+<label class="add" id="add">Add photos<input type="file" id="file" accept="image/*" multiple></label>
+<textarea id="note" placeholder="What made today special?" aria-label="Note for this day"></textarea>
+<p><button id="out"></button></p>
+</div>
+<p id="msg" role="status"></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let db,me,names={},rows={},urls={},signedAt=0,sel=new Date(),view=new Date(sel.getFullYear(),sel.getMonth(),1),ready=false,turn=0,queue=Promise.resolve();
+const say=t=>$('msg').textContent=t;
+const words={
+ en:{big:'📷 Add today’s photo',today:'Go to today',other:'Bahasa Indonesia',add:'Add photos',name:'Your name',note:'What made today special?',remove:'Remove',again:'Tap again',saving:'Drawing and saving…',saved:'Saved for your family.',full:'Today already has 3 photos.',tap:'This is today. Tap the photo button again.',days:'Mon Tue Wed Thu Fri Sat Sun'},
+ id:{big:'📷 Tambah foto hari ini',today:'Ke hari ini',other:'English',add:'Tambah foto',name:'Nama Anda',note:'Apa yang istimewa hari ini?',remove:'Hapus',again:'Ketuk lagi',saving:'Menggambar dan menyimpan…',saved:'Tersimpan untuk keluarga.',full:'Hari ini sudah ada 3 foto.',tap:'Ini hari ini. Ketuk tombol foto sekali lagi.',days:'Sen Sel Rab Kam Jum Sab Min'}};
+let lang='en';try{lang=localStorage.getItem('lang')==='id'?'id':'en'}catch(e){}
+const T=k=>words[lang][k],loc=()=>lang==='id'?'id-ID':'en-GB';
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function sticker(img){
+ const W=400,H=500,c=el('canvas',{width:W,height:H}),x=c.getContext('2d');
+ const t=el('canvas',{width:300,height:300}),tx=t.getContext('2d'),m=Math.min(img.width,img.height);
+ tx.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,300,300);
+ const a=tx.getImageData(0,0,300,300).data;
+ x.fillStyle='#faf6ee';x.fillRect(0,0,W,H);x.lineCap='round';
+ for(let n=0;n<9000;n++){
+  const u=Math.random()*300|0,v=Math.random()*300|0;
+  if(Math.hypot(u-150,v-150)>135+Math.random()*15)continue;
+  const i=(v*300+u)*4,l=(a[i]+a[i+1]+a[i+2])/3;
+  const col=[0,1,2].map(j=>Math.min(255,l+(a[i+j]-l)*1.35+14)|0);
+  const g=-.9+Math.random()*.5,len=n<3000?14:7,X=u+50,Y=v+70;
+  x.strokeStyle='rgba('+col+',.8)';x.lineWidth=n<3000?7:3;
+  x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(g)*len,Y+Math.sin(g)*len);x.stroke();
+ }
+ for(let n=0;n<5000;n++){x.fillStyle='rgba(255,255,255,.55)';x.fillRect(50+Math.random()*300,70+Math.random()*300,1.5,1.5)}
+ return c.toDataURL('image/jpeg',.85);
+}
+const thumb=q=>q.s||q;
+async function shrink(file){
+ const url=URL.createObjectURL(file),img=new Image();img.src=url;
+ try{await img.decode()}finally{URL.revokeObjectURL(url)}
+ const s=Math.min(1,800/Math.max(img.width,img.height));
+ const c=el('canvas',{width:Math.round(img.width*s),height:Math.round(img.height*s)});
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return {p:c.toDataURL('image/jpeg',.85),s:sticker(img)};
+}
+const extra={en:{in:'Sign in',out:'Sign out',bad:'Email or password is wrong, or there is no connection.',fail:'Couldn’t connect. Check the internet, then reopen. If it keeps failing, ask the family member who set this up.',nofam:'This account isn’t on the family list yet.'},
+ id:{in:'Masuk',out:'Keluar',bad:'Email atau kata sandi salah, atau tidak ada internet.',fail:'Tidak bisa terhubung. Periksa internet, lalu buka lagi. Jika masih gagal, tanyakan kepada keluarga yang memasang aplikasi ini.',nofam:'Akun ini belum ada di daftar keluarga.'}};
+Object.assign(words.en,extra.en);Object.assign(words.id,extra.id);
+async function shrink(file){
+ const url=URL.createObjectURL(file),img=new Image();img.src=url;
+ try{await img.decode()}finally{URL.revokeObjectURL(url)}
+ const s=Math.min(1,800/Math.max(img.width,img.height));
+ const c=el('canvas',{width:Math.round(img.width*s),height:Math.round(img.height*s)});
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ return {p:c.toDataURL('image/jpeg',.85),s:sticker(img)};
+}
+const ok=r=>{if(r.error)throw r.error;return r.data};
+async function load(){
+ if(!me)return;
+ const t=++turn,m=key(view).slice(0,7),end=m+'-'+pad(new Date(view.getFullYear(),view.getMonth()+1,0).getDate());
+ try{
+  names=Object.fromEntries(ok(await db.from('family').select()).map(f=>[f.user_id,f.name]));
+  const list=ok(await db.from('entries').select().gte('day',m+'-01').lte('day',end));
+  if(Date.now()-signedAt>72e6){urls={};signedAt=Date.now()}
+  const need=list.flatMap(r=>r.photos.flatMap(q=>[q.p,q.s])).filter(x=>!urls[x]);
+  if(need.length)ok(await db.storage.from('photos').createSignedUrls(need,86400)).forEach(u=>urls[u.path]=u.signedUrl);
+  if(t!==turn)return;
+  rows=Object.fromEntries(list.map(r=>[r.day+'_'+r.user_id,r]));ready=!!names[me];
+  if(!ready)say(T('nofam'));draw();
+ }catch(e){if(t===turn)say(T('fail'))}
+}
+const mine=day=>rows[day+'_'+me]||{photos:[],note:''};
+function save(day,change){
+ const job=queue.then(async()=>{
+  const r=ok(await db.from('entries').select().eq('day',day).eq('user_id',me).maybeSingle())||{day,user_id:me,photos:[],note:''};
+  change(r);ok(await db.from('entries').upsert(r));await load();
+ });
+ queue=job.catch(()=>say(T('fail')));return job;
+}
+function draw(){
+ $('month').textContent=view.toLocaleDateString(loc(),{month:'long',year:'numeric'});
+ const g=$('grid');g.textContent='';
+ T('days').split(' ').forEach(n=>g.append(el('b',{textContent:n})));
+ for(let i=(view.getDay()+6)%7;i>0;i--)g.append(el('i'));
+ const last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),all=Object.values(rows);
+ for(let n=1;n<=last;n++){
+  const d=new Date(view.getFullYear(),view.getMonth(),n),k=key(d),r=all.find(r=>r.day===k&&r.photos.length);
+  const b=el('button',{className:'day'+(k===key(new Date())?' today':'')+(k===key(sel)?' sel':''),onclick:()=>{document.activeElement.blur();sel=d;draw()}});
+  b.setAttribute('aria-label','Day '+n);
+  if(r)b.append(el('img',{src:urls[r.photos[0].s],alt:''}));else b.textContent=n;
+  g.append(b);
+ }
+ const k=key(sel),p=$('photos');p.textContent='';
+ $('date').textContent=sel.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'});
+ all.filter(r=>r.day===k&&(r.photos.length||r.note)).forEach(r=>{
+  if(r.note)p.append(el('p',{textContent:(names[r.user_id]||'')+': '+r.note,className:'note'}));
+  r.photos.forEach((ph,i)=>{
+   const f=el('figure'),card=el('button',{className:'card'});card.setAttribute('aria-label','Flip between sticker and photo');
+   card.append(el('img',{className:'back',src:urls[ph.p],alt:''}),el('img',{className:'front',src:urls[ph.s],alt:''}));
+   card.onclick=()=>card.classList.toggle('flip');f.append(card,el('div',{textContent:names[r.user_id]||''}));
+   if(r.user_id===me){const x=el('button',{textContent:T('remove')});x.onclick=()=>{if(x.textContent===T('remove')){x.textContent=T('again');return}save(k,n=>n.photos=n.photos.filter(q=>q.p!==ph.p)).then(()=>db.storage.from('photos').remove([ph.p,ph.s])).catch(()=>{})};f.append(x)}
+   p.append(f);
+  });
+ });
+ const own=me?mine(k):null;
+ $('big').textContent=T('big');$('today').textContent=T('today');$('lang').textContent=T('other');
+ $('add').firstChild.textContent=T('add');$('in').textContent=T('in');$('out').textContent=T('out');$('note').placeholder=T('note');
+ $('big').disabled=!ready;
+ $('add').hidden=!ready||own.photos.length>=3;
+ $('note').disabled=!ready;
+ if(document.activeElement!==$('note'))$('note').value=own?own.note:'';
+}
+async function upload(data){
+ const bin=atob(data.split(',')[1]),path=me+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.jpg';
+ ok(await db.storage.from('photos').upload(path,new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:'image/jpeg'}),{contentType:'image/jpeg'}));
+ return path;
+}
+$('file').onchange=async ev=>{
+ const k=key(sel),files=[...ev.target.files].slice(0,3-mine(k).photos.length);ev.target.value='';
+ for(const f of files){
+  try{say(T('saving'));const u=await shrink(f),p=await upload(u.p),s=await upload(u.s);await save(k,r=>{if(r.photos.length<3)r.photos.push({p,s})});say(T('saved'))}
+  catch(e){say(T('fail'))}
+ }
+};
+$('note').onchange=()=>{const v=$('note').value;save(key(sel),r=>r.note=v).catch(()=>{})};
+function shift(){rows={};ready=false;draw();load()}
+function show(session){
+ me=session?session.user.id:null;$('login').hidden=!!me;$('app').hidden=!me;say('');draw();load();
+}
+$('in').onclick=async()=>{
+ const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+ if(error)say(T('bad'));else $('pass').value='';
+};
+$('out').onclick=async()=>{await db.auth.signOut();rows={};urls={}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+draw();
+try{
+ db=supabase.createClient('https://banoeuzwlsmjzzxegzcg.supabase.co','sb_publishable_Ckyenisr8cxgCeFAucoG3Q_-RaA1edy');
+ let last;
+ db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{const id=session&&session.user.id;if(id!==last){last=id;show(session)}}));
+}catch(e){say(T('fail'))}
+</script>
+</body>
+</html>
