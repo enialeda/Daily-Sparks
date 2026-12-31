@@ -44,6 +44,9 @@ textarea{width:100%;min-height:80px;padding:12px 18px;margin-top:14px}
 body{font-size:25px}button,.add,textarea,#name,#login input{min-height:52px}.big{width:100%;font-size:30px;font-weight:700}#big{background:var(--ink);color:var(--paper)}#big:disabled{opacity:.4}
 #msg{color:var(--soft);font-size:18px}
 #login input{width:100%;margin:6px 0;padding:8px 16px}
+.grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.grid b{font-size:18px;min-width:0}
+.cal{padding:14px 8px}.day{min-width:0;min-height:0;width:100%;font-size:21px}
+.day span{display:block;width:100%;height:100%;border-radius:50%;background-repeat:no-repeat;background-size:145%;background-position:50% 37%}
 </style>
 </head>
 <body>
@@ -75,7 +78,7 @@ const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 let db,me,names={},rows={},urls={},signedAt=0,sel=new Date(),view=new Date(sel.getFullYear(),sel.getMonth(),1),ready=false,turn=0,queue=Promise.resolve();
 const say=t=>$('msg').textContent=t;
 const words={
- en:{big:'📷 Add today’s photo',today:'Go to today',other:'Bahasa Indonesia',add:'Add photos',name:'Your name',note:'What made today special?',remove:'Remove',again:'Tap again',saving:'Drawing and saving…',saved:'Saved for your family.',full:'Today already has 3 photos.',tap:'This is today. Tap the photo button again.',days:'Mon Tue Wed Thu Fri Sat Sun'},
+ en:{big:'📷 Add today\'s photo',today:'Go to today',other:'Bahasa Indonesia',add:'Add photos',name:'Your name',note:'What made today special?',remove:'Remove',again:'Tap again',saving:'Drawing and saving…',saved:'Saved for your family.',full:'Today already has 3 photos.',tap:'This is today. Tap the photo button again.',days:'Mon Tue Wed Thu Fri Sat Sun'},
  id:{big:'📷 Tambah foto hari ini',today:'Ke hari ini',other:'English',add:'Tambah foto',name:'Nama Anda',note:'Apa yang istimewa hari ini?',remove:'Hapus',again:'Ketuk lagi',saving:'Menggambar dan menyimpan…',saved:'Tersimpan untuk keluarga.',full:'Hari ini sudah ada 3 foto.',tap:'Ini hari ini. Ketuk tombol foto sekali lagi.',days:'Sen Sel Rab Kam Jum Sab Min'}};
 let lang='en';try{lang=localStorage.getItem('lang')==='id'?'id':'en'}catch(e){}
 const T=k=>words[lang][k],loc=()=>lang==='id'?'id-ID':'en-GB';
@@ -151,7 +154,7 @@ function draw(){
   const d=new Date(view.getFullYear(),view.getMonth(),n),k=key(d),r=all.find(r=>r.day===k&&r.photos.length);
   const b=el('button',{className:'day'+(k===key(new Date())?' today':'')+(k===key(sel)?' sel':''),onclick:()=>{document.activeElement.blur();sel=d;draw()}});
   b.setAttribute('aria-label','Day '+n);
-  if(r)b.append(el('img',{src:urls[r.photos[0].s],alt:''}));else b.textContent=n;
+  if(r){const c=el('span');c.style.backgroundImage='url("'+urls[r.photos[0].s]+'")';b.append(c)}else b.textContent=n;
   g.append(b);
  }
  const k=key(sel),p=$('photos');p.textContent='';
