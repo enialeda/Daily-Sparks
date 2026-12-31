@@ -47,28 +47,36 @@ body{font-size:25px}button,.add,textarea,#name,#login input{min-height:52px}.big
 .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.grid b{font-size:18px;min-width:0}
 .cal{padding:14px 8px}.day{min-width:0;min-height:0;width:100%;font-size:21px}
 .day span{display:block;width:100%;height:100%;border-radius:50%;background-repeat:no-repeat;background-size:145%;background-position:50% 37%}
+#save,#done.yes{background:#2f7d46;color:#fff}#done{border-radius:24px;padding:8px;border:2px dashed var(--soft)}#done.yes{border-color:#2f7d46}.day.done{outline:3px solid #3fa65a}
+#who{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#who .on{background:var(--ink);color:var(--paper)}#year{display:grid;grid-template-columns:1fr 1fr;gap:8px}#year button{box-shadow:none;border-radius:12px;padding:4px;background:none}.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.mini .d{aspect-ratio:1;border-radius:50%;background:#8884}.mini .d.on{background:#3fa65a}
 </style>
 </head>
 <body>
 <main>
 <h1>daily sparks</h1>
 <p><button id="lang"></button></p>
+<p id="msg" role="status"></p>
+<p id="done" hidden></p>
 <div id="login" hidden><input id="email" type="email" placeholder="Email" autocomplete="username"><input id="pass" type="password" placeholder="Password" autocomplete="current-password"><button id="in" class="big"></button></div>
 <div id="app" hidden>
 <p><button id="big" class="big"></button></p>
 <p><button id="today" class="big"></button></p>
 
+<div id="who"></div>
+<p><button id="yr"></button></p>
 <div class="cal">
 <div class="bar"><button id="prev" aria-label="Previous month">&lt;</button><h2 id="month"></h2><button id="next" aria-label="Next month">&gt;</button></div>
-<div class="grid" id="grid"></div></div>
+<div class="grid" id="grid"></div><div id="year" hidden></div></div>
 <section>
 <h2 id="date"></h2>
 <div class="photos" id="photos"></div>
+<div class="photos" id="pend"></div>
+<button id="save" class="big" hidden></button>
 <label class="add" id="add">Add photos<input type="file" id="file" accept="image/*" multiple></label>
 <textarea id="note" placeholder="What made today special?" aria-label="Note for this day"></textarea>
 <p><button id="out"></button></p>
 </div>
-<p id="msg" role="status"></p>
+
 </section>
 </main>
 <script>
@@ -77,6 +85,7 @@ const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 let db,me,names={},rows={},urls={},signedAt=0,sel=new Date(),view=new Date(sel.getFullYear(),sel.getMonth(),1),ready=false,turn=0,queue=Promise.resolve();
 const say=t=>$('msg').textContent=t;
+let pending=[],pendDay='',busy=false;
 const words={
  en:{big:'📷 Add today\'s photo',today:'Go to today',other:'Bahasa Indonesia',add:'Add photos',name:'Your name',note:'What made today special?',remove:'Remove',again:'Tap again',saving:'Drawing and saving…',saved:'Saved for your family.',full:'Today already has 3 photos.',tap:'This is today. Tap the photo button again.',days:'Mon Tue Wed Thu Fri Sat Sun'},
  id:{big:'📷 Tambah foto hari ini',today:'Ke hari ini',other:'English',add:'Tambah foto',name:'Nama Anda',note:'Apa yang istimewa hari ini?',remove:'Hapus',again:'Ketuk lagi',saving:'Menggambar dan menyimpan…',saved:'Tersimpan untuk keluarga.',full:'Hari ini sudah ada 3 foto.',tap:'Ini hari ini. Ketuk tombol foto sekali lagi.',days:'Sen Sel Rab Kam Jum Sab Min'}};
@@ -112,6 +121,9 @@ async function shrink(file){
 }
 const extra={en:{in:'Sign in',out:'Sign out',bad:'Email or password is wrong, or there is no connection.',fail:'Couldn’t connect. Check the internet, then reopen. If it keeps failing, ask the family member who set this up.',nofam:'This account isn’t on the family list yet.'},
  id:{in:'Masuk',out:'Keluar',bad:'Email atau kata sandi salah, atau tidak ada internet.',fail:'Tidak bisa terhubung. Periksa internet, lalu buka lagi. Jika masih gagal, tanyakan kepada keluarga yang memasang aplikasi ini.',nofam:'Akun ini belum ada di daftar keluarga.'}};
+Object.assign(extra.en,{save:'✓ Save photo',yes:'✅ You have posted today',no:'You haven’t posted today yet',press:'Now press Save.',wait:'Still loading, one moment…'});
+Object.assign(extra.id,{save:'✓ Simpan foto',yes:'✅ Anda sudah kirim foto hari ini',no:'Anda belum kirim foto hari ini',press:'Sekarang tekan Simpan.',wait:'Sedang memuat, tunggu sebentar…'});
+Object.assign(extra.en,{all:'Everyone',year:'Year view',month:'Month view'});Object.assign(extra.id,{all:'Semua',year:'Lihat setahun',month:'Lihat sebulan'});
 Object.assign(words.en,extra.en);Object.assign(words.id,extra.id);
 async function shrink(file){
  const url=URL.createObjectURL(file),img=new Image();img.src=url;
@@ -144,22 +156,54 @@ function save(day,change){
  });
  queue=job.catch(()=>say(T('fail')));return job;
 }
-function draw(){
+let who='all',yearly=false,yearRows=[],yearTurn=0;
+// own photo first, otherwise whoever posted first (upload time is in the file name)
+function pick(all,k){
+ const l=all.filter(r=>r.day===k&&r.photos.length),at=r=>+r.photos[0].p.split('/').pop().split('-')[0]||0;
+ if(who!=='all')return l.find(r=>r.user_id===who);
+ return l.find(r=>r.user_id===me)||l.sort((a,b)=>at(a)-at(b))[0];
+}
+async function loadYear(){
+ const t=++yearTurn,y=view.getFullYear();yearRows=[];draw();
+ try{
+  let got=[];
+  for(let i=0;;i+=1000){const d=ok(await db.from('entries').select('day,user_id,photos').gte('day',y+'-01-01').lte('day',y+'-12-31').order('day').order('user_id').range(i,i+999));got=got.concat(d);if(d.length<1000)break}
+  if(t===yearTurn){yearRows=got;draw()}
+ }catch(e){say(T('fail'))}
+}
+function views(){
+ const w=$('who');w.textContent='';
+ [['all',T('all')],...Object.entries(names)].forEach(([id,n])=>w.append(el('button',{textContent:n,className:who===id?'on':'',onclick:()=>{who=id;draw()}})));
+ $('yr').textContent=T(yearly?'month':'year');$('grid').hidden=yearly;
+ const y=$('year');y.hidden=!yearly;y.textContent='';
+ if(!yearly)return;
+ $('month').textContent=view.getFullYear();
+ const have=new Set(yearRows.filter(r=>r.photos.length&&(who==='all'||r.user_id===who)).map(r=>r.day));
+ for(let m=0;m<12;m++){
+  const f=new Date(view.getFullYear(),m,1),box=el('button',{onclick:()=>{yearly=false;view=f;sel=f;shift()}}),g=el('div',{className:'mini'});
+  box.append(el('div',{textContent:f.toLocaleDateString(loc(),{month:'short'})}),g);
+  for(let i=(f.getDay()+6)%7;i>0;i--)g.append(el('i'));
+  for(let n=1;n<=new Date(view.getFullYear(),m+1,0).getDate();n++)g.append(el('i',{className:have.has(key(new Date(view.getFullYear(),m,n)))?'d on':'d'}));
+  y.append(box);
+ }
+}
+function draw(){monthDraw();views()}
+function monthDraw(){
  $('month').textContent=view.toLocaleDateString(loc(),{month:'long',year:'numeric'});
  const g=$('grid');g.textContent='';
  T('days').split(' ').forEach(n=>g.append(el('b',{textContent:n})));
  for(let i=(view.getDay()+6)%7;i>0;i--)g.append(el('i'));
  const last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),all=Object.values(rows);
  for(let n=1;n<=last;n++){
-  const d=new Date(view.getFullYear(),view.getMonth(),n),k=key(d),r=all.find(r=>r.day===k&&r.photos.length);
-  const b=el('button',{className:'day'+(k===key(new Date())?' today':'')+(k===key(sel)?' sel':''),onclick:()=>{document.activeElement.blur();sel=d;draw()}});
+  const d=new Date(view.getFullYear(),view.getMonth(),n),k=key(d),r=pick(all,k);
+  const b=el('button',{className:'day'+(k===key(new Date())?' today':'')+(k===key(sel)?' sel':'')+(rows[k+'_'+me]&&rows[k+'_'+me].photos.length?' done':''),onclick:()=>{document.activeElement.blur();sel=d;draw()}});
   b.setAttribute('aria-label','Day '+n);
   if(r){const c=el('span');c.style.backgroundImage='url("'+urls[r.photos[0].s]+'")';b.append(c)}else b.textContent=n;
   g.append(b);
  }
  const k=key(sel),p=$('photos');p.textContent='';
  $('date').textContent=sel.toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'});
- all.filter(r=>r.day===k&&(r.photos.length||r.note)).forEach(r=>{
+ all.filter(r=>r.day===k&&(who==='all'||r.user_id===who)&&(r.photos.length||r.note)).forEach(r=>{
   if(r.note)p.append(el('p',{textContent:(names[r.user_id]||'')+': '+r.note,className:'note'}));
   r.photos.forEach((ph,i)=>{
    const f=el('figure'),card=el('button',{className:'card'});card.setAttribute('aria-label','Flip between sticker and photo');
@@ -172,7 +216,12 @@ function draw(){
  const own=me?mine(k):null;
  $('big').textContent=T('big');$('today').textContent=T('today');$('lang').textContent=T('other');
  $('add').firstChild.textContent=T('add');$('in').textContent=T('in');$('out').textContent=T('out');$('note').placeholder=T('note');
- $('big').disabled=!ready;
+ const tk=key(new Date()),dn=$('done'),posted=ready&&mine(tk).photos.length>0;
+ dn.hidden=!ready||tk.slice(0,7)!==key(view).slice(0,7);dn.textContent=T(posted?'yes':'no');dn.className=posted?'yes':'';
+ const pv=$('pend');pv.textContent='';const shown=pendDay===k?pending:[];
+ shown.forEach((u,i)=>{const f=el('figure'),x=el('button',{textContent:T('remove')});x.disabled=busy;x.onclick=()=>{pending.splice(i,1);draw()};const im=el('img',{src:u.p,alt:''});im.style.width='100%';f.append(im,x);pv.append(f)});
+ $('save').hidden=!shown.length;$('save').textContent=T('save');$('save').disabled=busy;
+ if(shown.length&&own&&own.photos.length+shown.length>=3)$('add').hidden=true;
  $('add').hidden=!ready||own.photos.length>=3;
  $('note').disabled=!ready;
  if(document.activeElement!==$('note'))$('note').value=own?own.note:'';
@@ -183,22 +232,41 @@ async function upload(data){
  return path;
 }
 $('file').onchange=async ev=>{
- const k=key(sel),files=[...ev.target.files].slice(0,3-mine(k).photos.length);ev.target.value='';
+ const k=key(sel),files=[...ev.target.files];ev.target.value='';
+ if(pendDay!==k){pending=[];pendDay=k}
  for(const f of files){
-  try{say(T('saving'));const u=await shrink(f),p=await upload(u.p),s=await upload(u.s);await save(k,r=>{if(r.photos.length<3)r.photos.push({p,s})});say(T('saved'))}
-  catch(e){say(T('fail'))}
+  if(mine(k).photos.length+pending.length>=3)break;
+  try{say(T('saving'));pending.push(await shrink(f));say(T('press'))}catch(e){say(T('fail'))}
  }
+ draw();$('save').scrollIntoView({block:'center'});
+};
+$('save').onclick=async()=>{
+ if(busy)return;busy=true;draw();
+ const k=pendDay;
+ try{
+  say(T('saving'));
+  while(pending.length){const u=pending[0],p=await upload(u.p),t=await upload(u.s);await save(k,r=>{if(r.photos.length<3)r.photos.push({p,s:t})});pending.shift()}
+  say(T('saved'));
+ }catch(e){say(T('fail'))}
+ busy=false;draw();window.scrollTo(0,0);
 };
 $('note').onchange=()=>{const v=$('note').value;save(key(sel),r=>r.note=v).catch(()=>{})};
+function today(){document.activeElement.blur();yearly=false;const n=new Date(),other=key(view).slice(0,7)!==key(n).slice(0,7);sel=n;view=new Date(n.getFullYear(),n.getMonth(),1);if(other)shift();else draw();return other}
+$('today').onclick=()=>{today();$('date').scrollIntoView({block:'start'})};
+$('big').onclick=()=>{if(!ready){say(T(names[me]?'wait':'nofam'));load();return}if(today()){say(T('tap'));return}if(mine(key(sel)).photos.length+(pendDay===key(sel)?pending.length:0)>=3){say(T('full'));return}$('file').click()};
+$('lang').onclick=()=>{lang=lang==='en'?'id':'en';try{localStorage.setItem('lang',lang)}catch(e){}draw()};
+function move(n){view.setDate(1);view.setMonth(view.getMonth()+(yearly?12*n:n));shift();if(yearly)loadYear()}
+$('yr').onclick=()=>{yearly=!yearly;if(yearly)loadYear();else draw()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 function shift(){rows={};ready=false;draw();load()}
 function show(session){
- me=session?session.user.id:null;$('login').hidden=!!me;$('app').hidden=!me;say('');draw();load();
+ me=session?session.user.id:null;ready=false;rows={};pending=[];$('login').hidden=!!me;$('app').hidden=!me;say('');draw();load();
 }
 $('in').onclick=async()=>{
  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
  if(error)say(T('bad'));else $('pass').value='';
 };
-$('out').onclick=async()=>{await db.auth.signOut();rows={};urls={}};
+$('out').onclick=async()=>{await db.auth.signOut();who='all';yearly=false;rows={};urls={}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 draw();
 try{
