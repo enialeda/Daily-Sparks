@@ -43,7 +43,7 @@ textarea{width:100%;min-height:80px;padding:12px 18px;margin-top:14px}
 .note{width:100%;margin:0}
 body{font-size:25px}button,.add,textarea,#name,#login input{min-height:52px}.big{width:100%;font-size:30px;font-weight:700}#big{background:var(--ink);color:var(--paper)}#big:disabled{opacity:.4}
 #msg{color:var(--soft);font-size:18px}
-#login input{width:100%;margin:6px 0;padding:8px 16px}
+#pw input,#login input{font:inherit;color:inherit;background:var(--card);border:0;border-radius:24px;width:100%;margin:6px 0;padding:8px 16px}
 .grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.grid b{font-size:18px;min-width:0}
 .cal{padding:14px 8px}.day{min-width:0;min-height:0;width:100%;font-size:21px}
 .day span{display:block;width:100%;height:100%;border-radius:50%;background-repeat:no-repeat;background-size:145%;background-position:50% 37%}
@@ -57,7 +57,7 @@ body{font-size:25px}button,.add,textarea,#name,#login input{min-height:52px}.big
 <p><button id="lang"></button></p>
 <p id="msg" role="status"></p>
 <p id="done" hidden></p>
-<div id="login" hidden><input id="email" type="email" placeholder="Email" autocomplete="username"><input id="pass" type="password" placeholder="Password" autocomplete="current-password"><button id="in" class="big"></button></div>
+<div id="login" hidden><input id="email" type="email" placeholder="Email" autocomplete="username"><input id="pass" type="password" placeholder="Password" autocomplete="current-password"><button id="in" class="big"></button><p><button id="forgot"></button></p></div>
 <div id="app" hidden>
 <p><button id="big" class="big"></button></p>
 <p><button id="today" class="big"></button></p>
@@ -74,6 +74,8 @@ body{font-size:25px}button,.add,textarea,#name,#login input{min-height:52px}.big
 <button id="save" class="big" hidden></button>
 <label class="add" id="add">Add photos<input type="file" id="file" accept="image/*" multiple></label>
 <textarea id="note" placeholder="What made today special?" aria-label="Note for this day"></textarea>
+<p><button id="chg"></button></p>
+<div id="pw" hidden><input id="pw1" type="password" autocomplete="new-password"><input id="pw2" type="password" autocomplete="new-password"><button id="pwsave" class="big"></button></div>
 <p><button id="out"></button></p>
 </div>
 
@@ -124,6 +126,8 @@ const extra={en:{in:'Sign in',out:'Sign out',bad:'Email or password is wrong, or
 Object.assign(extra.en,{save:'✓ Save photo',yes:'✅ You have posted today',no:'You haven’t posted today yet',press:'Now press Save.',wait:'Still loading, one moment…'});
 Object.assign(extra.id,{save:'✓ Simpan foto',yes:'✅ Anda sudah kirim foto hari ini',no:'Anda belum kirim foto hari ini',press:'Sekarang tekan Simpan.',wait:'Sedang memuat, tunggu sebentar…'});
 Object.assign(extra.en,{all:'Everyone',year:'Year view',month:'Month view'});Object.assign(extra.id,{all:'Semua',year:'Lihat setahun',month:'Lihat sebulan'});
+Object.assign(extra.en,{forgot:'Forgot password?',help:'Ask the family member who set up Daily Sparks to reset your password.',chg:'Change password',p1:'New password',p2:'Type it again',pwsave:'Save password',short:'Use at least 8 characters.',diff:'The two passwords don’t match.',done:'Password changed.',nochg:'Couldn’t change it. Sign out, sign in again, then retry with a different password.'});
+Object.assign(extra.id,{forgot:'Lupa kata sandi?',help:'Minta anggota keluarga yang memasang Daily Sparks untuk mengatur ulang kata sandi Anda.',chg:'Ganti kata sandi',p1:'Kata sandi baru',p2:'Ketik sekali lagi',pwsave:'Simpan kata sandi',short:'Gunakan minimal 8 karakter.',diff:'Kedua kata sandi tidak sama.',done:'Kata sandi sudah diganti.',nochg:'Gagal mengganti. Keluar, masuk lagi, lalu coba kata sandi lain.'});
 Object.assign(words.en,extra.en);Object.assign(words.id,extra.id);
 async function shrink(file){
  const url=URL.createObjectURL(file),img=new Image();img.src=url;
@@ -187,7 +191,7 @@ function views(){
   y.append(box);
  }
 }
-function draw(){monthDraw();views()}
+function draw(){monthDraw();views();for(const i of ['forgot','chg','pwsave'])$(i).textContent=T(i);$('pw1').placeholder=T('p1');$('pw2').placeholder=T('p2')}
 function monthDraw(){
  $('month').textContent=view.toLocaleDateString(loc(),{month:'long',year:'numeric'});
  const g=$('grid');g.textContent='';
@@ -260,11 +264,19 @@ $('yr').onclick=()=>{yearly=!yearly;if(yearly)loadYear();else draw()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 function shift(){rows={};ready=false;draw();load()}
 function show(session){
- me=session?session.user.id:null;ready=false;rows={};pending=[];$('login').hidden=!!me;$('app').hidden=!me;say('');draw();load();
+ me=session?session.user.id:null;ready=false;rows={};pending=[];$('login').hidden=!!me;$('pw').hidden=true;$('pw1').value=$('pw2').value='';$('app').hidden=!me;say('');draw();load();
 }
 $('in').onclick=async()=>{
  const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
  if(error)say(T('bad'));else $('pass').value='';
+};
+$('forgot').onclick=()=>say(T('help'));
+$('chg').onclick=()=>{$('pw').hidden=!$('pw').hidden;$('pw1').value=$('pw2').value=''};
+$('pwsave').onclick=async()=>{
+ const a=$('pw1').value;
+ if(a.length<8||a!==$('pw2').value){say(T(a.length<8?'short':'diff'));$('msg').scrollIntoView();return}
+ const {error}=await db.auth.updateUser({password:a});
+ say(T(error?'nochg':'done'));if(!error){$('pw').hidden=true;$('pw1').value=$('pw2').value=''}$('msg').scrollIntoView();
 };
 $('out').onclick=async()=>{await db.auth.signOut();who='all';yearly=false;rows={};urls={}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
